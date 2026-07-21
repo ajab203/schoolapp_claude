@@ -1,0 +1,34 @@
+name: registration_app
+description: صفحة تسجيل مستخدم جديد مع خيارات (ولي أمر - معلم - طالب)
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+
+  # إضافة خط Cairo للغة العربية
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: fonts/Cairo-Regular.ttf
+        - asset: fonts/Cairo-Bold.ttf
+          weight: 700
+        - asset: fonts/Cairo-Light.ttf
+          weight: 300
+        - asset: fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: fonts/Cairo-ExtraBold.ttf
+          weight: 900
