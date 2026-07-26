@@ -7,6 +7,7 @@ import '../../core/constants/app_fonts.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/supabase_config.dart';
+import '../../core/utils/string_extensions.dart';
 
 class TeacherDashboard extends ConsumerStatefulWidget {
   const TeacherDashboard({super.key});
@@ -35,8 +36,6 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
       final studentsResp = await SupabaseConfig.client
           .from('students')
           .select('id, full_name, photo_url, class_id')
-          .eq('school_id', _profile!['school_id'])
-          .eq('is_active', true)
           .limit(20);
 
       final assignmentsResp = await SupabaseConfig.client
@@ -97,7 +96,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
                   radius: 32,
                   backgroundColor: Colors.white24,
                   child: Text(
-                    (_profile?['full_name'] as String? ?? 'م').substring(0, 1),
+                    (_profile?['full_name'] as String?).safeInitial,
                     style: AppFonts.tajawal(
                         size: 24, weight: FontWeight.bold, color: Colors.white),
                   ),
@@ -292,7 +291,7 @@ class _TeacherDashboardState extends ConsumerState<TeacherDashboard> {
           radius: 18,
           backgroundColor: AppColors.teacherLight,
           child: Text(
-            (student['full_name'] as String? ?? '?').substring(0, 1),
+            (student['full_name'] as String?).safeInitial,
             style: AppFonts.tajawal(size: 14, color: AppColors.teacherPrimary),
           ),
         ),

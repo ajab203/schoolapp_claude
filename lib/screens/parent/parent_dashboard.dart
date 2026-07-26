@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_fonts.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/utils/string_extensions.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/supabase_config.dart';
 
@@ -56,6 +57,8 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
     if (_children.isEmpty) return;
 
     try {
+      // ملاحظة: RLS على جدول assignments أصبح يقيّد النتائج تلقائياً
+      // بمدرسة/فصل أبناء ولي الأمر (تم إصلاحه في قاعدة البيانات)
       final assignResp = await SupabaseConfig.client
           .from('assignments')
           .select()
@@ -120,20 +123,21 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('مرحباً،',
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('مرحباً،',
+                      style: AppFonts.tajawal(size: 14, color: Colors.white70)),
+                  Text(
+                    (_profile?['full_name'] as String?).orDefault('ولي الأمر'),
                     style: AppFonts.tajawal(
-                        size: 14, color: Colors.white70)),
-                Text(_profile?['full_name'] ?? 'ولي الأمر',
-                    style: AppFonts.tajawal(
-                        size: 18,
-                        weight: FontWeight.bold,
-                        color: Colors.white)),
-              ]),
+                        size: 18, weight: FontWeight.bold, color: Colors.white),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ]),
+              ),
               Row(children: [
                 IconButton(
-                  icon: const Icon(Icons.notifications_outlined,
-                      color: Colors.white),
+                  icon: const Icon(Icons.notifications_outlined, color: Colors.white),
                   onPressed: () {},
                 ),
                 GestureDetector(
@@ -159,6 +163,7 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
                 itemBuilder: (ctx, i) {
                   final child = _children[i];
                   final isSelected = i == _selectedChildIndex;
+                  final childName = (child['full_name'] as String?).orDefault('طالب');
                   return GestureDetector(
                     onTap: () {
                       setState(() => _selectedChildIndex = i);
@@ -173,43 +178,34 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.transparent,
+                              color: isSelected ? Colors.white : Colors.transparent,
                               width: 3,
                             ),
                             boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: Colors.white.withValues(alpha: 0.4),
-                                      blurRadius: 8,
-                                    )
-                                  ]
+                                ? [BoxShadow(color: Colors.white.withValues(alpha: 0.4), blurRadius: 8)]
                                 : [],
                           ),
                           child: CircleAvatar(
                             radius: 26,
                             backgroundColor: Colors.white24,
                             child: Text(
-      (child['full_name'] as String? ?? '?')
-                                   .isNotEmpty ? child['full_name'].toString()[0] : '?',
+                              (child['full_name'] as String?).safeInitial,
                               style: AppFonts.tajawal(
-                                  size: 20,
-                                  weight: FontWeight.bold,
-                                  color: Colors.white),
+                                  size: 20, weight: FontWeight.bold, color: Colors.white),
                             ),
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          (child['full_name'] as String? ?? '')
-                              .split(' ')
-                              .first,
-                          style: AppFonts.tajawal(
-                              size: 11,
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.white60),
+                        SizedBox(
+                          width: 60,
+                          child: Text(
+                            childName.split(' ').first,
+                            style: AppFonts.tajawal(
+                                size: 11,
+                                color: isSelected ? Colors.white : Colors.white60),
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ]),
                     ),
@@ -221,8 +217,7 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text('لم يتم ربط أي أبناء بعد',
-                  style: AppFonts.tajawal(
-                      size: 13, color: Colors.white70)),
+                  style: AppFonts.tajawal(size: 13, color: Colors.white70)),
             ),
 
           const SizedBox(height: 8),
@@ -233,7 +228,7 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
 
   Widget _buildHeroCard() {
     final childName = _children.isNotEmpty
-        ? _children[_selectedChildIndex]['full_name'] ?? 'الطالب'
+        ? (_children[_selectedChildIndex]['full_name'] as String?).orDefault('الطالب')
         : 'لا يوجد أبناء';
 
     return FadeInUp(
@@ -247,24 +242,19 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
                 radius: 28,
                 backgroundColor: AppColors.parentLight,
                 child: Text(
-                  childName.isNotEmpty ? childName.substring(0, 1) : '?',
+                  childName.safeInitial,
                   style: AppFonts.tajawal(
-                      size: 22,
-                      weight: FontWeight.bold,
-                      color: AppColors.parentPrimary),
+                      size: 22, weight: FontWeight.bold, color: AppColors.parentPrimary),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(childName,
-                      style: AppFonts.heading3
-                          .copyWith(color: AppColors.adminPrimary)),
+                      style: AppFonts.heading3.copyWith(color: AppColors.adminPrimary),
+                      overflow: TextOverflow.ellipsis),
                   Text('الصف الأول',
-                      style: AppFonts.caption
-                          .copyWith(color: AppColors.textSecondary)),
+                      style: AppFonts.caption.copyWith(color: AppColors.textSecondary)),
                 ]),
               ),
             ]),
@@ -272,16 +262,13 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
             const Divider(height: 1),
             const SizedBox(height: 12),
             Row(children: [
-              _statMini('نسبة الحضور', '—%',
-                  Icons.check_circle_outline, AppColors.success, null),
+              _statMini('نسبة الحضور', '—%', Icons.check_circle_outline, AppColors.success, null),
               const SizedBox(width: 16),
-              // ===== زر الدرجات — يفتح شاشة درجات الطالب المحدد =====
-              _statMini('المتوسط', '—',
-                  Icons.grade_outlined, AppColors.adminSecondary,
+              _statMini('المتوسط', '—', Icons.grade_outlined, AppColors.adminSecondary,
                   _children.isEmpty ? null : () {
                     final child = _children[_selectedChildIndex];
                     context.push(
-                      '/parent/grades/${child['id']}/${Uri.encodeComponent(child['full_name'] ?? '')}');
+                      '/parent/grades/${child['id']}/${Uri.encodeComponent((child['full_name'] as String?).orDefault('طالب'))}');
                   }),
               const SizedBox(width: 16),
               _statMini('الواجبات', '${_assignments.length}',
@@ -293,24 +280,16 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
     );
   }
 
-  Widget _statMini(String label, String value, IconData icon, Color color,
-      VoidCallback? onTap) {
+  Widget _statMini(String label, String value, IconData icon, Color color, VoidCallback? onTap) {
     final content = Column(children: [
       Icon(icon, color: color, size: 20),
       const SizedBox(height: 4),
-      Text(value,
-          style: AppFonts.tajawal(
-              size: 16, weight: FontWeight.bold, color: color)),
+      Text(value, style: AppFonts.tajawal(size: 16, weight: FontWeight.bold, color: color)),
       Text(label,
           style: AppFonts.label.copyWith(color: AppColors.textSecondary),
           textAlign: TextAlign.center),
     ]);
-
-    return Expanded(
-      child: onTap != null
-        ? GestureDetector(onTap: onTap, child: content)
-        : content,
-    );
+    return Expanded(child: onTap != null ? GestureDetector(onTap: onTap, child: content) : content);
   }
 
   Widget _buildAssignmentsSection() {
@@ -320,14 +299,11 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('الواجبات',
-                style: AppFonts.heading3
-                    .copyWith(color: AppColors.adminPrimary)),
+            Text('الواجبات', style: AppFonts.heading3.copyWith(color: AppColors.adminPrimary)),
             TextButton(
                 onPressed: () {},
                 child: Text('عرض الكل',
-                    style: AppFonts.bodySmall
-                        .copyWith(color: AppColors.parentPrimary))),
+                    style: AppFonts.bodySmall.copyWith(color: AppColors.parentPrimary))),
           ],
         ),
         const SizedBox(height: 8),
@@ -335,14 +311,11 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
           GlassCard(
             child: Center(
               child: Text('لا توجد واجبات حالياً',
-                  style: AppFonts.body
-                      .copyWith(color: AppColors.textSecondary)),
+                  style: AppFonts.body.copyWith(color: AppColors.textSecondary)),
             ),
           )
         else
-          ..._assignments
-              .take(4)
-              .map((a) => _assignmentCard(a)),
+          ..._assignments.take(4).map((a) => _assignmentCard(a)),
       ]),
     );
   }
@@ -363,19 +336,17 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
             color: AppColors.parentPrimary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Icon(Icons.assignment_outlined,
-              color: AppColors.parentPrimary, size: 18),
+          child: const Icon(Icons.assignment_outlined, color: AppColors.parentPrimary, size: 18),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(a['title'] ?? '',
-                style: AppFonts.body
-                    .copyWith(fontWeight: FontWeight.w600)),
+            Text((a['title'] as String?).orDefault(''),
+                style: AppFonts.body.copyWith(fontWeight: FontWeight.w600),
+                overflow: TextOverflow.ellipsis),
             Text(
               'الموعد: ${a['due_date']?.toString().substring(0, 10) ?? '—'}',
-              style: AppFonts.caption
-                  .copyWith(color: AppColors.textSecondary),
+              style: AppFonts.caption.copyWith(color: AppColors.textSecondary),
             ),
           ]),
         ),
@@ -385,9 +356,7 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
             color: AppColors.warning.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Text('قيد الانتظار',
-              style: AppFonts.label
-                  .copyWith(color: AppColors.warning)),
+          child: Text('قيد الانتظار', style: AppFonts.label.copyWith(color: AppColors.warning)),
         ),
       ]),
     );
@@ -397,16 +366,13 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
     return FadeInUp(
       delay: const Duration(milliseconds: 300),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('التعاميم والإعلانات',
-            style: AppFonts.heading3
-                .copyWith(color: AppColors.adminPrimary)),
+        Text('التعاميم والإعلانات', style: AppFonts.heading3.copyWith(color: AppColors.adminPrimary)),
         const SizedBox(height: 8),
         if (_announcements.isEmpty)
           GlassCard(
             child: Center(
               child: Text('لا توجد تعاميم',
-                  style: AppFonts.body
-                      .copyWith(color: AppColors.textSecondary)),
+                  style: AppFonts.body.copyWith(color: AppColors.textSecondary)),
             ),
           )
         else
@@ -419,9 +385,7 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
     final type = ann['type'] as String? ?? 'general';
     final color = type == 'urgent'
         ? AppColors.error
-        : type == 'event'
-            ? AppColors.adminSecondary
-            : AppColors.info;
+        : type == 'event' ? AppColors.adminSecondary : AppColors.info;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -437,15 +401,13 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(ann['title'] ?? '',
-                style: AppFonts.body
-                    .copyWith(fontWeight: FontWeight.w600, color: color)),
+            Text((ann['title'] as String?).orDefault(''),
+                style: AppFonts.body.copyWith(fontWeight: FontWeight.w600, color: color),
+                overflow: TextOverflow.ellipsis),
             if (ann['body'] != null)
               Text(ann['body'] ?? '',
-                  style: AppFonts.caption
-                      .copyWith(color: AppColors.textSecondary),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis),
+                  style: AppFonts.caption.copyWith(color: AppColors.textSecondary),
+                  maxLines: 2, overflow: TextOverflow.ellipsis),
           ]),
         ),
       ]),
@@ -457,11 +419,10 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
       currentIndex: _bottomNavIndex,
       onTap: (i) {
         setState(() => _bottomNavIndex = i);
-        // فتح شاشة الدرجات عند الضغط على تبويب "الدرجات"
         if (i == 2 && _children.isNotEmpty) {
           final child = _children[_selectedChildIndex];
           context.push(
-            '/parent/grades/${child['id']}/${Uri.encodeComponent(child['full_name'] ?? '')}');
+              '/parent/grades/${child['id']}/${Uri.encodeComponent((child['full_name'] as String?).orDefault('طالب'))}');
         }
       },
       selectedItemColor: AppColors.parentPrimary,
@@ -472,16 +433,11 @@ class _ParentDashboardState extends ConsumerState<ParentDashboard> {
       selectedLabelStyle: AppFonts.label,
       unselectedLabelStyle: AppFonts.label,
       items: const [
-        BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded), label: 'الرئيسية'),
-        BottomNavigationBarItem(
-            icon: Icon(Icons.assignment_rounded), label: 'الواجبات'),
-        BottomNavigationBarItem(
-            icon: Icon(Icons.grade_rounded), label: 'الدرجات'),
-        BottomNavigationBarItem(
-            icon: Icon(Icons.campaign_rounded), label: 'التعاميم'),
-        BottomNavigationBarItem(
-            icon: Icon(Icons.person_rounded), label: 'حسابي'),
+        BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'الرئيسية'),
+        BottomNavigationBarItem(icon: Icon(Icons.assignment_rounded), label: 'الواجبات'),
+        BottomNavigationBarItem(icon: Icon(Icons.grade_rounded), label: 'الدرجات'),
+        BottomNavigationBarItem(icon: Icon(Icons.campaign_rounded), label: 'التعاميم'),
+        BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'حسابي'),
       ],
     );
   }
